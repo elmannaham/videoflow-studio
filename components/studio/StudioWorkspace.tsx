@@ -9,6 +9,7 @@ import MontagePanel from "./MontagePanel";
 import ProjectBar from "./ProjectBar";
 import ShotEditor from "./ShotEditor";
 import ShotList from "./ShotList";
+import Timeline from "./Timeline";
 import { Button, cx } from "./ui";
 
 type ExportState = {
@@ -172,19 +173,34 @@ export default function StudioWorkspace() {
       await loadProject(active.id);
     }, "Plan supprimé");
 
-  const handleMoveShot = (shotId: string, direction: "up" | "down") =>
+  const handleReorderShots = (order: string[]) =>
     run(async () => {
       if (!active) return;
-      const order = active.shots.map((shot) => shot.id);
-      const index = order.indexOf(shotId);
-      const target = direction === "up" ? index - 1 : index + 1;
-      if (index < 0 || target < 0 || target >= order.length) return;
-      [order[index], order[target]] = [order[target], order[index]];
       const updated = await api<ProjectDetail>(
         `/api/studio/projects/${active.id}/shots/reorder`,
         { method: "POST", body: JSON.stringify({ order }) }
       );
       setActive(updated);
+    });
+
+  const handleMoveShot = (shotId: string, direction: "up" | "down") => {
+    if (!active) return;
+    const order = active.shots.map((shot) => shot.id);
+    const index = order.indexOf(shotId);
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (index < 0 || target < 0 || target >= order.length) return;
+    [order[index], order[target]] = [order[target], order[index]];
+    void handleReorderShots(order);
+  };
+
+  const handleResizeShot = (shotId: string, durationSeconds: number) =>
+    run(async () => {
+      if (!active) return;
+      await api(`/api/studio/shots/${shotId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ duration_seconds: durationSeconds }),
+      });
+      await loadProject(active.id);
     });
 
   const handleExport = (dispatch: boolean) =>
@@ -247,6 +263,17 @@ export default function StudioWorkspace() {
           onUpdateProject={handleUpdateProject}
           onNewShot={handleNewShot}
         />
+
+        <div className="mt-3">
+          <Timeline
+            shots={active.shots}
+            selectedId={selectedShotId}
+            busy={busy}
+            onSelect={setSelectedShotId}
+            onReorder={handleReorderShots}
+            onResize={handleResizeShot}
+          />
+        </div>
 
         <div className="mt-3 grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_350px]">
           <div className="lg:sticky lg:top-4 lg:self-start">
