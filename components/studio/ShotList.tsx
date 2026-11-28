@@ -35,7 +35,7 @@ export default function ShotList({
       <header className="flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3">
         <div>
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-            Storyboard & Timeline
+            Storyboard
           </h2>
           <p className="mt-1 text-xs text-zinc-500">{shots.length} plan(s) dans l&apos;ordre</p>
         </div>

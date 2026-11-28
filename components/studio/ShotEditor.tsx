@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   RotateCcw,
   Save,
@@ -50,6 +50,16 @@ export default function ShotEditor({ shot, position, busy, onSave, onDelete }: P
   const [draft, setDraft] = useState<ShotDraft>(saved);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const lastSaved = useRef(saved);
+
+  // Une modification externe (durée ajustée depuis la timeline) rafraîchit le
+  // formulaire tant que le plan n'a pas d'édition locale en cours.
+  useEffect(() => {
+    setDraft((current) =>
+      JSON.stringify(current) === JSON.stringify(lastSaved.current) ? saved : current
+    );
+    lastSaved.current = saved;
+  }, [saved]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const needsConsent = Boolean(draft.swap_type) && !draft.swap_consent_confirmed;

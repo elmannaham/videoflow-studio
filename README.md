@@ -12,6 +12,7 @@ VideoFlow Studio centralise le script, les prompts visuels, les paramètres de *
 
 - **Projets vidéo** — format vertical `9:16` ou horizontal `16:9`, cadence (24 / 25 / 30 / 50 / 60 fps), statut de production, brief, preset d'export.
 - **Storyboard / plans** — ordre, durée, type de plan (génération, swap, clip existant, montage), accroche, voix off, action, prompt visuel, notes de cohérence.
+- **Timeline éditable** — une piste horizontale du montage : glissez un bloc pour réordonner les plans, étirez son bord droit pour ajuster sa durée, cliquez pour ouvrir le plan dans l'éditeur.
 - **Swap encadré** — type de swap (visage, personnage, élément/arrière-plan), références source et cible, zones à préserver, et **attestation de consentement obligatoire** avant enregistrement. Un point de contrôle « Conformité swap » signale tout plan non attesté.
 - **Montage** — transitions, rythme, sous-titres, piste audio, durée totale calculée automatiquement, presets d'export (résolution, débit, conteneur, sous-titres incrustés).
 - **Plan de production exportable** — JSON versionné (`videoflow.production_plan/v1`) avec checklist qualité, prêt à être envoyé à un moteur externe.
