@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import type { SceneShot, ShotType } from "@prisma/client";
 import { SHOT_TYPE_META } from "@/lib/studio/constants";
 import { formatDuration, formatTimecode } from "@/lib/studio/plan";
+import TimelinePreview from "./TimelinePreview";
 import { cx } from "./ui";
 
 type Props = {
@@ -13,11 +15,12 @@ type Props = {
   onSelect: (id: string) => void;
   onReorder: (order: string[]) => void;
   onResize: (id: string, durationSeconds: number) => void;
+  onToggleActive: (id: string, isActive: boolean) => void;
 };
 
 const PX_PER_SECOND = 14;
 const GAP = 6; // gap-1.5 between blocks
-const MIN_BLOCK_WIDTH = 64;
+const MIN_BLOCK_WIDTH = 80;
 const MIN_DURATION = 1;
 const MAX_DURATION = 600;
 
@@ -42,6 +45,7 @@ export default function Timeline({
   onSelect,
   onReorder,
   onResize,
+  onToggleActive,
 }: Props) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropId, setDropId] = useState<string | null>(null);
@@ -94,6 +98,11 @@ export default function Timeline({
   });
   const total = cursor;
   const safePlayhead = Math.min(playhead, total);
+
+  let shotAtPlayhead: SceneShot | null = null;
+  for (const block of blocks) {
+    if (block.shot.is_active && block.start <= safePlayhead) shotAtPlayhead = block.shot;
+  }
 
   useEffect(() => {
     setPlayhead((current) => Math.min(current, total));
@@ -283,7 +292,7 @@ export default function Timeline({
                       }
                     }}
                     className={cx(
-                      "flex h-16 w-full cursor-grab flex-col justify-between overflow-hidden rounded-lg border px-2 py-1.5 text-left transition active:cursor-grabbing",
+                      "relative flex h-16 w-full cursor-grab flex-col justify-between overflow-hidden rounded-lg border px-2 py-1.5 text-left transition active:cursor-grabbing",
                       BLOCK_SURFACE[shot.shot_type],
                       selected
                         ? "border-violet-300/70 ring-2 ring-violet-500/30"
@@ -294,16 +303,50 @@ export default function Timeline({
                       isResizing && "ring-2 ring-violet-300"
                     )}
                   >
-                    <span className="flex min-w-0 items-center gap-1.5">
+                    {shot.thumbnail_url && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={shot.thumbnail_url}
+                          alt=""
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+                        />
+                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0f]/90 via-[#0a0a0f]/45 to-transparent" />
+                      </>
+                    )}
+                    <span className="relative flex min-w-0 items-center gap-1.5 pr-4">
                       <span className={cx("h-1.5 w-1.5 shrink-0 rounded-full", meta.dot)} />
                       <span className="truncate text-[11px] font-medium text-zinc-100">
                         {shot.title}
                       </span>
                     </span>
-                    <span className="flex items-baseline justify-between gap-1">
+                    <span className="relative flex items-baseline justify-between gap-1">
                       <span className="font-mono text-[10px] text-zinc-300">{seconds}s</span>
-                      <span className="truncate text-[10px] text-zinc-500">{meta.label}</span>
+                      <span className="truncate text-[10px] text-zinc-400">{meta.label}</span>
                     </span>
+                    <button
+                      type="button"
+                      aria-pressed={shot.is_active}
+                      aria-label={
+                        shot.is_active
+                          ? `Retirer ${shot.title} du montage`
+                          : `Ajouter ${shot.title} au montage`
+                      }
+                      title={shot.is_active ? "Retirer du montage" : "Ajouter au montage"}
+                      disabled={busy}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleActive(shot.id, !shot.is_active);
+                      }}
+                      className={cx(
+                        "absolute right-1 top-1 z-10 flex h-4 w-4 items-center justify-center rounded border transition disabled:opacity-40",
+                        shot.is_active
+                          ? "border-violet-300/70 bg-violet-500/80 text-white"
+                          : "border-white/30 bg-black/50 text-transparent hover:border-white/60"
+                      )}
+                    >
+                      <Check size={10} strokeWidth={3} />
+                    </button>
                   </div>
 
                   <span
@@ -361,9 +404,18 @@ export default function Timeline({
         )}
       </div>
 
+      <TimelinePreview
+        shot={shotAtPlayhead}
+        timecode={safePlayhead}
+        busy={busy}
+        onToggleActive={onToggleActive}
+        onSelect={onSelect}
+      />
+
       <p className="border-t border-white/[0.06] px-4 py-2 text-[11px] text-zinc-600">
         Glissez un bloc pour changer l&apos;ordre des plans, étirez son bord droit pour ajuster sa
-        durée, cliquez pour l&apos;éditer, déplacez la tête de lecture pour vous repérer.
+        durée, cochez un bloc pour l&apos;inclure au montage, déplacez la tête de lecture pour
+        prévisualiser le média.
       </p>
     </section>
   );

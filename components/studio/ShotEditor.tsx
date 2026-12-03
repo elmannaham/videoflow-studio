@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Image as ImageIcon,
   RotateCcw,
   Save,
   Scissors,
@@ -191,6 +192,30 @@ export default function ShotEditor({ shot, position, busy, onSave, onDelete }: P
         action={<Sparkles size={14} className="text-violet-300" />}
       >
         <div className="space-y-3">
+          <Field
+            label="Miniature / aperçu média"
+            hint="URL d'une image affichée dans le storyboard et la timeline"
+          >
+            <div className="flex items-center gap-2">
+              <TextInput
+                value={draft.thumbnail_url}
+                onChange={(event) => set("thumbnail_url", event.target.value)}
+                placeholder="https://…/apercu.jpg"
+              />
+              <span className="relative flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#0a0a0f] ring-1 ring-inset ring-white/10">
+                {draft.thumbnail_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={draft.thumbnail_url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ImageIcon size={13} className="text-zinc-600" />
+                )}
+              </span>
+            </div>
+          </Field>
           <Field
             label="Prompt visuel"
             hint="Sujet · action · cadrage · lumière · mouvement de caméra · style"

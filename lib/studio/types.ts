@@ -52,6 +52,7 @@ export type ShotDraft = {
   voiceover: string;
   action: string;
   hook: string;
+  thumbnail_url: string;
   visual_prompt: string;
   consistency_notes: string;
   swap_type: SwapType | "";
@@ -77,6 +78,7 @@ export function shotToDraft(shot: SceneShot): ShotDraft {
     voiceover: shot.voiceover ?? "",
     action: shot.action ?? "",
     hook: shot.hook ?? "",
+    thumbnail_url: shot.thumbnail_url ?? "",
     visual_prompt: shot.visual_prompt ?? "",
     consistency_notes: shot.consistency_notes ?? "",
     swap_type: shot.swap_type ?? "",

@@ -203,6 +203,16 @@ export default function StudioWorkspace() {
       await loadProject(active.id);
     });
 
+  const handleToggleShotActive = (shotId: string, isActive: boolean) =>
+    run(async () => {
+      if (!active) return;
+      await api(`/api/studio/shots/${shotId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: isActive }),
+      });
+      await loadProject(active.id);
+    }, isActive ? "Plan ajouté au montage" : "Plan retiré du montage");
+
   const handleExport = (dispatch: boolean) =>
     run(async () => {
       if (!active) return;
@@ -272,6 +282,7 @@ export default function StudioWorkspace() {
             onSelect={setSelectedShotId}
             onReorder={handleReorderShots}
             onResize={handleResizeShot}
+            onToggleActive={handleToggleShotActive}
           />
         </div>
 
