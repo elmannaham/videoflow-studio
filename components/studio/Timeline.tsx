@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Film } from "lucide-react";
 import type { SceneShot, ShotType } from "@prisma/client";
 import { SHOT_TYPE_META } from "@/lib/studio/constants";
 import { formatDuration, formatTimecode } from "@/lib/studio/plan";
@@ -21,6 +21,8 @@ type Props = {
 const PX_PER_SECOND = 14;
 const GAP = 6; // gap-1.5 between blocks
 const MIN_BLOCK_WIDTH = 80;
+const BLOCK_HEIGHT = 88;
+const HOVER_CARD_WIDTH = 240;
 const MIN_DURATION = 1;
 const MAX_DURATION = 600;
 
@@ -54,6 +56,12 @@ export default function Timeline({
   resizeRef.current = resize;
   const [playhead, setPlayhead] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
+  const [hover, setHover] = useState<{
+    shot: SceneShot;
+    x: number;
+    y: number;
+    above: boolean;
+  } | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
 
   const resizeId = resize?.id ?? null;
@@ -190,10 +198,26 @@ export default function Timeline({
     onReorder(order);
   }
 
+  function showHover(shot: SceneShot, element: HTMLElement) {
+    if (dragId || resize) return;
+    const rect = element.getBoundingClientRect();
+    const left = Math.max(
+      12,
+      Math.min(rect.left, window.innerWidth - HOVER_CARD_WIDTH - 12)
+    );
+    const above = rect.top > 220;
+    setHover({ shot, x: left, y: above ? rect.top - 8 : rect.bottom + 8, above });
+  }
+
+  function hideHover(shotId: string) {
+    setHover((current) => (current?.shot.id === shotId ? null : current));
+  }
+
   function startResize(shot: SceneShot, event: React.PointerEvent) {
     if (busy) return;
     event.preventDefault();
     event.stopPropagation();
+    setHover(null);
     onSelect(shot.id);
     setResize({
       id: shot.id,
@@ -255,6 +279,7 @@ export default function Timeline({
                   className="relative shrink-0"
                   draggable={!busy && !isResizing}
                   onDragStart={(event) => {
+                    setHover(null);
                     setDragId(shot.id);
                     event.dataTransfer.effectAllowed = "move";
                     event.dataTransfer.setData("text/plain", shot.id);
@@ -285,14 +310,19 @@ export default function Timeline({
                     aria-pressed={selected}
                     aria-label={`Plan ${shot.title}, ${seconds} secondes`}
                     onClick={() => onSelect(shot.id)}
+                    onMouseEnter={(event) => showHover(shot, event.currentTarget)}
+                    onMouseLeave={() => hideHover(shot.id)}
+                    onFocus={(event) => showHover(shot, event.currentTarget)}
+                    onBlur={() => hideHover(shot.id)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
                         onSelect(shot.id);
                       }
                     }}
+                    style={{ height: BLOCK_HEIGHT }}
                     className={cx(
-                      "relative flex h-16 w-full cursor-grab flex-col justify-between overflow-hidden rounded-lg border px-2 py-1.5 text-left transition active:cursor-grabbing",
+                      "relative flex w-full cursor-grab flex-col overflow-hidden rounded-lg border text-left transition active:cursor-grabbing",
                       BLOCK_SURFACE[shot.shot_type],
                       selected
                         ? "border-violet-300/70 ring-2 ring-violet-500/30"
@@ -303,26 +333,30 @@ export default function Timeline({
                       isResizing && "ring-2 ring-violet-300"
                     )}
                   >
-                    {shot.thumbnail_url && (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <span className="relative flex h-10 w-full shrink-0 items-center justify-center overflow-hidden bg-[#0a0a0f]/45">
+                      {shot.thumbnail_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={shot.thumbnail_url}
                           alt=""
-                          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+                          className="pointer-events-none h-full w-full object-cover"
                         />
-                        <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0f]/90 via-[#0a0a0f]/45 to-transparent" />
-                      </>
-                    )}
-                    <span className="relative flex min-w-0 items-center gap-1.5 pr-4">
-                      <span className={cx("h-1.5 w-1.5 shrink-0 rounded-full", meta.dot)} />
-                      <span className="truncate text-[11px] font-medium text-zinc-100">
-                        {shot.title}
-                      </span>
+                      ) : (
+                        <Film size={13} className="pointer-events-none text-white/30" />
+                      )}
+                      <span className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-[#0a0a0f]/70 to-transparent" />
                     </span>
-                    <span className="relative flex items-baseline justify-between gap-1">
-                      <span className="font-mono text-[10px] text-zinc-300">{seconds}s</span>
-                      <span className="truncate text-[10px] text-zinc-400">{meta.label}</span>
+                    <span className="relative flex flex-1 flex-col justify-center gap-0.5 px-2 py-1.5">
+                      <span className="flex min-w-0 items-center gap-1.5 pr-4">
+                        <span className={cx("h-1.5 w-1.5 shrink-0 rounded-full", meta.dot)} />
+                        <span className="truncate text-[11px] font-medium text-zinc-100">
+                          {shot.title}
+                        </span>
+                      </span>
+                      <span className="flex items-baseline justify-between gap-1">
+                        <span className="font-mono text-[10px] text-zinc-300">{seconds}s</span>
+                        <span className="truncate text-[10px] text-zinc-400">{meta.label}</span>
+                      </span>
                     </span>
                     <button
                       type="button"
@@ -359,7 +393,7 @@ export default function Timeline({
                     title="Glisser pour ajuster la durée"
                     onPointerDown={(event) => startResize(shot, event)}
                     className={cx(
-                      "absolute bottom-0 right-0 flex h-16 w-2 cursor-col-resize touch-none items-center justify-center rounded-r-lg transition",
+                      "absolute bottom-0 right-0 flex h-[88px] w-2 cursor-col-resize touch-none items-center justify-center rounded-r-lg transition",
                       isResizing ? "bg-violet-400/50" : "bg-transparent hover:bg-violet-400/30"
                     )}
                   />
@@ -412,10 +446,54 @@ export default function Timeline({
         onSelect={onSelect}
       />
 
+      {hover && (
+        <div
+          role="tooltip"
+          className={cx(
+            "pointer-events-none fixed z-50 rounded-xl border border-white/10 bg-[#14141a] p-2 shadow-2xl shadow-black/60",
+            hover.above && "-translate-y-full"
+          )}
+          style={{ left: hover.x, top: hover.y, width: HOVER_CARD_WIDTH }}
+        >
+          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg bg-[#0a0a0f] ring-1 ring-inset ring-white/10">
+            {hover.shot.thumbnail_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={hover.shot.thumbnail_url}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span
+                className={cx(
+                  "flex h-full w-full items-center justify-center bg-gradient-to-br",
+                  BLOCK_SURFACE[hover.shot.shot_type]
+                )}
+              >
+                <Film size={20} className="text-white/30" />
+              </span>
+            )}
+            <span className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-200">
+              {hover.shot.duration_seconds}s
+            </span>
+          </div>
+          <p className="mt-2 truncate text-xs font-medium text-zinc-100">{hover.shot.title}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500">
+            <span
+              className={cx("h-1.5 w-1.5 rounded-full", SHOT_TYPE_META[hover.shot.shot_type].dot)}
+            />
+            {SHOT_TYPE_META[hover.shot.shot_type].label}
+            <span>·</span>
+            {hover.shot.is_active ? "Au montage" : "Hors montage"}
+            {!hover.shot.thumbnail_url && <span>· aucun aperçu</span>}
+          </p>
+        </div>
+      )}
+
       <p className="border-t border-white/[0.06] px-4 py-2 text-[11px] text-zinc-600">
         Glissez un bloc pour changer l&apos;ordre des plans, étirez son bord droit pour ajuster sa
-        durée, cochez un bloc pour l&apos;inclure au montage, déplacez la tête de lecture pour
-        prévisualiser le média.
+        durée, cochez un bloc pour l&apos;inclure au montage, survolez un bloc pour agrandir son
+        aperçu média, déplacez la tête de lecture pour prévisualiser le média.
       </p>
     </section>
   );
