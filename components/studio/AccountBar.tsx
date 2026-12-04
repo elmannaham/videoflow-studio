@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
-import { Button } from "./ui";
+import { Button, cx } from "./ui";
 
 type SessionUser = {
   id: string;
@@ -90,7 +90,7 @@ export default function AccountBar() {
 
   if (!session.configured) {
     return (
-      <div className="relative">
+      <div className={cx("flex flex-wrap items-center gap-2", showSetup && "basis-full")}>
         <Button
           variant="ghost"
           className="h-9"
@@ -100,12 +100,12 @@ export default function AccountBar() {
           <GoogleMark /> Google à configurer
         </Button>
         {showSetup && (
-          <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-white/10 bg-[#111116] p-3 text-[11px] leading-relaxed text-zinc-400 shadow-2xl">
+          <div className="w-full rounded-xl border border-white/10 bg-[#0a0a0f] p-3 text-[11px] leading-relaxed text-zinc-400">
             <p className="font-semibold text-zinc-200">Connecter un compte Google</p>
             <p className="mt-1">
               Renseignez <code className="text-zinc-300">GOOGLE_CLIENT_ID</code> et{" "}
               <code className="text-zinc-300">GOOGLE_CLIENT_SECRET</code> (Google Cloud Console →
-              Identifiants OAuth).
+              Identifiants OAuth), puis redémarrez le studio.
             </p>
             <p className="mt-2 text-zinc-500">URI de redirection autorisée :</p>
             <code className="mt-1 block break-all rounded-md bg-black/40 p-2 text-[10px] text-violet-200">
