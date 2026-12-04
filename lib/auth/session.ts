@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { unauthorizedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 /** Origine publique de la requête (derrière le proxy de prévisualisation). */
@@ -77,6 +78,13 @@ export async function sessionUserFromToken(token: string | undefined): Promise<S
     where: { id: userId },
     select: { id: true, email: true, name: true, picture_url: true },
   });
+}
+
+/** Exige une session valide : lève une erreur 401 sinon. */
+export async function requireSessionUser(request: NextRequest): Promise<SessionUser> {
+  const user = await sessionUserFromToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) throw unauthorizedError("Connectez-vous pour accéder au studio");
+  return user;
 }
 
 export function sessionCookie(token: string, secure: boolean) {

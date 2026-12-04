@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorHandler, validationError } from "@/lib/errors";
+import { requireSessionUser } from "@/lib/auth/session";
 import { buildProductionPlan, buildProductionSummary } from "@/lib/studio/plan";
 import { dispatchToEngine, getProject } from "@/lib/studio/service";
 
@@ -11,6 +12,7 @@ interface RouteParams {
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
+    await requireSessionUser(request);
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
     const project = await getProject(id);

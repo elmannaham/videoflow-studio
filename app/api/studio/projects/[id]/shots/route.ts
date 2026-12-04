@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorHandler } from "@/lib/errors";
+import { requireSessionUser } from "@/lib/auth/session";
 import { createShot } from "@/lib/studio/service";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ interface RouteParams {
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
+    await requireSessionUser(request);
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
     const shot = await createShot(id, body);

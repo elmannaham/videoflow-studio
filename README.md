@@ -15,7 +15,7 @@ VideoFlow Studio centralise le script, les prompts visuels, les paramètres de *
 - **Timeline éditable** — une piste horizontale du montage : glissez un bloc pour réordonner les plans, étirez son bord droit pour ajuster sa durée, cochez un bloc pour l'inclure ou l'exclure du montage, cliquez pour ouvrir le plan dans l'éditeur.
 - **Aperçu média & tête de lecture** — chaque bloc affiche sa miniature, et un moniteur d'aperçu suit la tête de lecture déplaçable pour voir le plan avant montage.
 - **Import des médias** — dans l'éditeur du plan, importez une vidéo (MP4, WebM, MOV · 200 Mo max.) ou collez un lien de partage ; le média s'affiche dans le bloc de timeline et dans l'aperçu au survol. Les fichiers sont stockés dans `.uploads/` (hors dépôt, surchargeable via `STUDIO_UPLOAD_DIR`) et servis par `/api/studio/media/<fichier>`.
-- **Connexion Google (phase 2)** — bouton « Se connecter avec Google » dans l'en-tête (OAuth 2.0, code d'autorisation) ; une fois connecté, chaque média importé est rattaché au compte (`media_assets`). Le studio reste utilisable sans connexion, et sans identifiants Google la configuration requise est affichée dans l'interface.
+- **Connexion Google (phase 2)** — bouton « Se connecter avec Google » dans l'en-tête (OAuth 2.0, code d'autorisation) ; une fois connecté, chaque média importé est rattaché au compte (`media_assets`). Le studio est privé : la page et les routes `/api/studio/*` exigent une session. Sans identifiants Google, la configuration requise est affichée dans l'interface.
 - **Swap encadré** — type de swap (visage, personnage, élément/arrière-plan), références source et cible, zones à préserver, et **attestation de consentement obligatoire** avant enregistrement. Un point de contrôle « Conformité swap » signale tout plan non attesté.
 - **Montage** — transitions, rythme, sous-titres, piste audio, durée totale calculée automatiquement, presets d'export (résolution, débit, conteneur, sous-titres incrustés).
 - **Plan de production exportable** — JSON versionné (`videoflow.production_plan/v1`) avec checklist qualité, prêt à être envoyé à un moteur externe.
@@ -119,6 +119,8 @@ prisma/
 
 ## 🔌 API
 
+Les routes `/api/studio/*` exigent une session (cookie `vf_session`) et répondent `401` sinon ; seul le webhook `render-status` s'authentifie par `x-webhook-secret`.
+
 | Méthode | Route | Rôle |
 | :--- | :--- | :--- |
 | `GET` / `POST` | `/api/studio/projects` | Lister / créer un projet |
@@ -153,7 +155,9 @@ curl -X POST http://localhost:3000/api/studio/webhooks/render-status \
 
 ## 🔐 Connexion (email / mot de passe & Google)
 
-Le bouton « Se connecter » de l'en-tête ouvre deux modes : **email / mot de passe** (compte local, mot de passe haché en scrypt) et, si les identifiants sont renseignés, **Google**. Une fois connecté, chaque média importé est rattaché au compte (`media_assets`) ; la session est un cookie `HttpOnly` signé (HMAC SHA-256, 30 jours), et la déconnexion se fait à côté du nom.
+Le studio est réservé aux comptes connectés : sans session valide, la page affiche un écran de connexion et les routes `/api/studio/*` répondent `401`.
+
+Le formulaire de connexion propose deux modes : **email / mot de passe** (compte local, mot de passe haché en scrypt) et, si les identifiants sont renseignés, **Google**. Une fois connecté, chaque média importé est rattaché au compte (`media_assets`) ; la session est un cookie `HttpOnly` signé (HMAC SHA-256, 30 jours), et la déconnexion se fait à côté du nom.
 
 Aucune connexion n'ouvre d'accès à une bibliothèque Google Flow Music : le contenu continue de s'importer manuellement (fichier ou lien de partage).
 

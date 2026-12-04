@@ -26,6 +26,10 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   const payload = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    // Session absente ou expirée : le serveur réaffiche l'écran de connexion.
+    window.location.reload();
+  }
   if (!response.ok || payload.success === false) {
     throw new Error(payload.error || "La requête a échoué");
   }

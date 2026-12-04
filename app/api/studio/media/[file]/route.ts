@@ -3,6 +3,8 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
+import { errorHandler } from "@/lib/errors";
+import { requireSessionUser } from "@/lib/auth/session";
 import { mediaContentType, mediaDirectory } from "@/lib/studio/media";
 
 export const runtime = "nodejs";
@@ -17,6 +19,12 @@ function notFound() {
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    await requireSessionUser(request);
+  } catch (error) {
+    return errorHandler(error);
+  }
+
   const { file } = await params;
   const fileName = path.basename(file);
 
