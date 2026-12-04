@@ -15,3 +15,6 @@ build/
 # Logs & OS
 *.log
 .DS_Store
+
+# Médias importés (stockage local des vidéos)
+.uploads/

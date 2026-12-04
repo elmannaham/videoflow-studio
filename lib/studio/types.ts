@@ -17,6 +17,7 @@ export type ShotSummary = Pick<
   | "is_active"
   | "render_status"
   | "thumbnail_url"
+  | "media_url"
   | "swap_type"
 >;
 
@@ -53,6 +54,7 @@ export type ShotDraft = {
   action: string;
   hook: string;
   thumbnail_url: string;
+  media_url: string;
   visual_prompt: string;
   consistency_notes: string;
   swap_type: SwapType | "";
@@ -79,6 +81,7 @@ export function shotToDraft(shot: SceneShot): ShotDraft {
     action: shot.action ?? "",
     hook: shot.hook ?? "",
     thumbnail_url: shot.thumbnail_url ?? "",
+    media_url: shot.media_url ?? "",
     visual_prompt: shot.visual_prompt ?? "",
     consistency_notes: shot.consistency_notes ?? "",
     swap_type: shot.swap_type ?? "",

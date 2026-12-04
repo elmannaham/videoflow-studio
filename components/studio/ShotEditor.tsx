@@ -24,6 +24,7 @@ import {
 } from "@/lib/studio/constants";
 import { formatDuration } from "@/lib/studio/plan";
 import { shotToDraft, type ShotDraft } from "@/lib/studio/types";
+import ShotMediaPanel from "./ShotMediaPanel";
 import { Badge, Button, Field, Panel, Select, TextArea, TextInput, cx } from "./ui";
 
 type Props = {
@@ -237,6 +238,13 @@ export default function ShotEditor({ shot, position, busy, onSave, onDelete }: P
           </Field>
         </div>
       </Panel>
+
+      {/* Média */}
+      <ShotMediaPanel
+        value={draft.media_url}
+        busy={busy}
+        onChange={(value) => set("media_url", value)}
+      />
 
       {/* Swap */}
       <Panel

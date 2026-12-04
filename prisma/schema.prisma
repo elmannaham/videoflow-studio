@@ -68,6 +68,7 @@ model SceneShot {
   duration_seconds Int          @default(5)
   is_active        Boolean      @default(true)
   thumbnail_url    String?
+  media_url        String?
 
   // Script & intention
   voiceover String?

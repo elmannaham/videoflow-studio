@@ -22,6 +22,7 @@ import type { ProjectDetail, ProjectSummary } from "./types";
 const SHOT_TEXT_FIELDS = [
   "title",
   "thumbnail_url",
+  "media_url",
   "voiceover",
   "action",
   "hook",
@@ -47,6 +48,7 @@ const PROJECT_SHOT_SELECT = {
   is_active: true,
   render_status: true,
   thumbnail_url: true,
+  media_url: true,
   swap_type: true,
 } satisfies Prisma.SceneShotSelect;
 

@@ -341,6 +341,14 @@ export default function Timeline({
                           alt=""
                           className="pointer-events-none h-full w-full object-cover"
                         />
+                      ) : shot.media_url ? (
+                        <video
+                          src={`${shot.media_url}#t=0.1`}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="pointer-events-none h-full w-full object-cover"
+                        />
                       ) : (
                         <Film size={13} className="pointer-events-none text-white/30" />
                       )}
@@ -463,6 +471,15 @@ export default function Timeline({
                 alt=""
                 className="h-full w-full object-cover"
               />
+            ) : hover.shot.media_url ? (
+              <video
+                src={hover.shot.media_url}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="h-full w-full object-cover"
+              />
             ) : (
               <span
                 className={cx(
@@ -485,7 +502,7 @@ export default function Timeline({
             {SHOT_TYPE_META[hover.shot.shot_type].label}
             <span>·</span>
             {hover.shot.is_active ? "Au montage" : "Hors montage"}
-            {!hover.shot.thumbnail_url && <span>· aucun aperçu</span>}
+            {!hover.shot.thumbnail_url && !hover.shot.media_url && <span>· aucun aperçu</span>}
           </p>
         </div>
       )}

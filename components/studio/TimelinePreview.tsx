@@ -31,6 +31,14 @@ export default function TimelinePreview({
         {shot?.thumbnail_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={shot.thumbnail_url} alt="" className="h-full w-full object-cover" />
+        ) : shot?.media_url ? (
+          <video
+            src={`${shot.media_url}#t=0.1`}
+            muted
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-cover"
+          />
         ) : (
           <Eye size={16} className="text-zinc-600" />
         )}
