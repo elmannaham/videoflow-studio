@@ -6,6 +6,7 @@ import type { ProjectStatus, VideoFormat } from "@prisma/client";
 import { FPS_OPTIONS, FORMAT_OPTIONS, FORMAT_SPECS, PROJECT_STATUS_META, PROJECT_STATUS_OPTIONS } from "@/lib/studio/constants";
 import { formatDuration } from "@/lib/studio/plan";
 import type { ProjectDetail, ProjectSummary } from "@/lib/studio/types";
+import AccountBar from "./AccountBar";
 import { Badge, Button, Select, TextInput, cx } from "./ui";
 
 type Props = {
@@ -79,6 +80,7 @@ export default function ProjectBar({
           <Button variant="primary" onClick={onNewShot} disabled={busy} className="h-9">
             <Plus size={14} /> Nouveau plan
           </Button>
+          <AccountBar />
         </div>
       </div>
 

@@ -122,3 +122,32 @@ model ExportPreset {
 
   @@map("export_presets")
 }
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  google_sub   String   @unique @map("google_sub")
+  email        String
+  name         String?
+  picture_url  String?
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  last_login_at DateTime @default(now()) @db.Timestamptz(6)
+
+  media MediaAsset[]
+
+  @@map("users")
+}
+
+model MediaAsset {
+  id            String   @id @default(uuid()) @db.Uuid
+  user_id       String   @db.Uuid
+  file_name     String   @unique @map("file_name")
+  original_name String?
+  mime_type     String
+  size_bytes    Int
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, created_at], map: "idx_media_assets_user_created")
+  @@map("media_assets")
+}

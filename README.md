@@ -15,6 +15,7 @@ VideoFlow Studio centralise le script, les prompts visuels, les paramètres de *
 - **Timeline éditable** — une piste horizontale du montage : glissez un bloc pour réordonner les plans, étirez son bord droit pour ajuster sa durée, cochez un bloc pour l'inclure ou l'exclure du montage, cliquez pour ouvrir le plan dans l'éditeur.
 - **Aperçu média & tête de lecture** — chaque bloc affiche sa miniature, et un moniteur d'aperçu suit la tête de lecture déplaçable pour voir le plan avant montage.
 - **Import des médias** — dans l'éditeur du plan, importez une vidéo (MP4, WebM, MOV · 200 Mo max.) ou collez un lien de partage ; le média s'affiche dans le bloc de timeline et dans l'aperçu au survol. Les fichiers sont stockés dans `.uploads/` (hors dépôt, surchargeable via `STUDIO_UPLOAD_DIR`) et servis par `/api/studio/media/<fichier>`.
+- **Connexion Google (phase 2)** — bouton « Se connecter avec Google » dans l'en-tête (OAuth 2.0, code d'autorisation) ; une fois connecté, chaque média importé est rattaché au compte (`media_assets`). Le studio reste utilisable sans connexion, et sans identifiants Google la configuration requise est affichée dans l'interface.
 - **Swap encadré** — type de swap (visage, personnage, élément/arrière-plan), références source et cible, zones à préserver, et **attestation de consentement obligatoire** avant enregistrement. Un point de contrôle « Conformité swap » signale tout plan non attesté.
 - **Montage** — transitions, rythme, sous-titres, piste audio, durée totale calculée automatiquement, presets d'export (résolution, débit, conteneur, sous-titres incrustés).
 - **Plan de production exportable** — JSON versionné (`videoflow.production_plan/v1`) avec checklist qualité, prêt à être envoyé à un moteur externe.
@@ -26,7 +27,7 @@ VideoFlow Studio centralise le script, les prompts visuels, les paramètres de *
 | :--- | :--- |
 | Frontend | Next.js 16 (App Router), React 18, Tailwind CSS, lucide-react |
 | API | Next.js Route Handlers |
-| Base de données | PostgreSQL + Prisma (enum + 3 modèles) |
+| Base de données | PostgreSQL + Prisma (enum + 5 modèles) |
 | Validation | Zod |
 
 ## 📥 Cloner le dépôt
@@ -79,7 +80,7 @@ docker run -d --name videoflow-db -p 5432:5432 \
   postgres:16-alpine
 ```
 
-Créer ensuite les tables (3 modèles : `Project`, `SceneShot`, `ExportPreset`) et, si vous le souhaitez, le jeu de démonstration :
+Créer ensuite les tables (`Project`, `SceneShot`, `ExportPreset`, `User`, `MediaAsset`) et, si vous le souhaitez, le jeu de démonstration :
 
 ```bash
 npm run db:push      # prisma db push : crée / synchronise les tables
@@ -128,6 +129,10 @@ prisma/
 | `GET` | `/api/studio/presets` | Presets d'export |
 | `POST` | `/api/studio/projects/[id]/export` | Construire le plan de production (`{ dispatch: true }` pour l'envoyer au moteur) |
 | `POST` | `/api/studio/webhooks/render-status` | Retour de statut d'un moteur externe |
+| `GET` | `/api/auth/google/start` | Démarre la connexion Google (redirection OAuth) |
+| `GET` | `/api/auth/google/callback` | Retour Google : crée la session et l'utilisateur |
+| `GET` | `/api/auth/session` | Utilisateur connecté + état de configuration Google |
+| `POST` | `/api/auth/logout` | Ferme la session |
 
 ### Brancher un moteur externe
 
@@ -143,6 +148,33 @@ curl -X POST http://localhost:3000/api/studio/webhooks/render-status \
 ```
 
 `STUDIO_WEBHOOK_SECRET` est optionnel : s'il est défini, l'en-tête `x-webhook-secret` devient obligatoire.
+
+## 🔐 Connexion Google (phase 2)
+
+La connexion Google identifie l'utilisateur et rattache les médias qu'il importe à son compte. Elle n'ouvre **aucun accès** à une bibliothèque Google Flow Music : le contenu continue de s'importer manuellement (fichier ou lien de partage).
+
+**1. Créer un identifiant OAuth**
+
+Dans [Google Cloud Console](https://console.cloud.google.com/apis/credentials) : *Créer des identifiants → ID client OAuth → Application Web*, puis déclarez l'URI de redirection autorisée :
+
+```
+http://localhost:3000/api/auth/google/callback
+```
+
+L'interface affiche l'URI exacte à déclarer (bouton « Google à configurer ») quand le studio est ouvert depuis une autre adresse.
+
+**2. Renseigner les variables**
+
+```bash
+GOOGLE_CLIENT_ID="…apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="…"
+AUTH_SECRET="$(openssl rand -base64 32)"   # signature du cookie de session
+# GOOGLE_REDIRECT_URI="https://…/api/auth/google/callback"   # optionnel
+```
+
+**3. Utilisation**
+
+Cliquez sur « Se connecter avec Google » dans l'en-tête du studio. La session est un cookie `HttpOnly` signé (HMAC SHA-256, 30 jours). Déconnectez-vous avec le bouton à côté du nom. Sans identifiants Google, le studio reste pleinement utilisable et l'interface indique la configuration manquante ; les imports ne sont alors rattachés à aucun compte.
 
 ## ⚖️ Swap : droits et consentement
 
