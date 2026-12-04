@@ -131,6 +131,8 @@ prisma/
 | `POST` | `/api/studio/webhooks/render-status` | Retour de statut d'un moteur externe |
 | `GET` | `/api/auth/google/start` | Démarre la connexion Google (redirection OAuth) |
 | `GET` | `/api/auth/google/callback` | Retour Google : crée la session et l'utilisateur |
+| `POST` | `/api/auth/login` | Connexion email / mot de passe |
+| `POST` | `/api/auth/register` | Création de compte email / mot de passe |
 | `GET` | `/api/auth/session` | Utilisateur connecté + état de configuration Google |
 | `POST` | `/api/auth/logout` | Ferme la session |
 
@@ -149,9 +151,15 @@ curl -X POST http://localhost:3000/api/studio/webhooks/render-status \
 
 `STUDIO_WEBHOOK_SECRET` est optionnel : s'il est défini, l'en-tête `x-webhook-secret` devient obligatoire.
 
-## 🔐 Connexion Google (phase 2)
+## 🔐 Connexion (email / mot de passe & Google)
 
-La connexion Google identifie l'utilisateur et rattache les médias qu'il importe à son compte. Elle n'ouvre **aucun accès** à une bibliothèque Google Flow Music : le contenu continue de s'importer manuellement (fichier ou lien de partage).
+Le bouton « Se connecter » de l'en-tête ouvre deux modes : **email / mot de passe** (compte local, mot de passe haché en scrypt) et, si les identifiants sont renseignés, **Google**. Une fois connecté, chaque média importé est rattaché au compte (`media_assets`) ; la session est un cookie `HttpOnly` signé (HMAC SHA-256, 30 jours), et la déconnexion se fait à côté du nom.
+
+Aucune connexion n'ouvre d'accès à une bibliothèque Google Flow Music : le contenu continue de s'importer manuellement (fichier ou lien de partage).
+
+`AUTH_SECRET` (signature du cookie de session) est requis pour toute connexion.
+
+### Google (optionnel)
 
 **1. Créer un identifiant OAuth**
 
@@ -174,7 +182,7 @@ AUTH_SECRET="$(openssl rand -base64 32)"   # signature du cookie de session
 
 **3. Utilisation**
 
-Cliquez sur « Se connecter avec Google » dans l'en-tête du studio. La session est un cookie `HttpOnly` signé (HMAC SHA-256, 30 jours). Déconnectez-vous avec le bouton à côté du nom. Sans identifiants Google, le studio reste pleinement utilisable et l'interface indique la configuration manquante ; les imports ne sont alors rattachés à aucun compte.
+Connectez-vous depuis l'en-tête du studio (« Se connecter »), puis « Continuer avec Google ». Sans identifiants Google, le studio reste pleinement utilisable et l'interface indique la configuration manquante ; les imports ne sont alors rattachés à aucun compte.
 
 ## ⚖️ Swap : droits et consentement
 

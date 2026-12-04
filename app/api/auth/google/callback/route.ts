@@ -6,9 +6,8 @@ import {
   exchangeGoogleCode,
   googleConfig,
   googleRedirectUri,
-  requestIsSecure,
 } from "@/lib/auth/google";
-import { sessionCookie, signSessionToken } from "@/lib/auth/session";
+import { requestIsSecure, sessionCookie, signSessionToken } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,21 +35,31 @@ export async function GET(request: NextRequest) {
   try {
     const profile = await exchangeGoogleCode(config, code, redirectUri);
 
-    const user = await prisma.user.upsert({
-      where: { google_sub: profile.sub },
-      create: {
-        google_sub: profile.sub,
-        email: profile.email,
-        name: profile.name,
-        picture_url: profile.picture_url,
-      },
-      update: {
-        email: profile.email,
-        name: profile.name,
-        picture_url: profile.picture_url,
-        last_login_at: new Date(),
-      },
+    // Rattache la connexion Google au compte email/mot de passe existant (même adresse).
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ google_sub: profile.sub }, { email: profile.email }] },
+      select: { id: true },
     });
+
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            google_sub: profile.sub,
+            email: profile.email,
+            name: profile.name,
+            picture_url: profile.picture_url,
+            last_login_at: new Date(),
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            google_sub: profile.sub,
+            email: profile.email,
+            name: profile.name,
+            picture_url: profile.picture_url,
+          },
+        });
 
     const token = signSessionToken(user.id);
     if (!token) return redirectTo(request, "/?auth=unconfigured");

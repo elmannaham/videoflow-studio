@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { requestOrigin } from "./session";
 
 export const OAUTH_STATE_COOKIE = "vf_oauth_state";
 export const OAUTH_REDIRECT_COOKIE = "vf_oauth_redirect";
@@ -18,17 +19,6 @@ export function googleConfig(): GoogleConfig | null {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) return null;
   return { clientId, clientSecret };
-}
-
-function requestOrigin(request: NextRequest) {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const proto =
-    request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "");
-  return host ? `${proto}://${host}` : request.nextUrl.origin;
-}
-
-export function requestIsSecure(request: NextRequest) {
-  return requestOrigin(request).startsWith("https://");
 }
 
 /** URI de redirection déclarée côté Google (surchargeable via GOOGLE_REDIRECT_URI). */

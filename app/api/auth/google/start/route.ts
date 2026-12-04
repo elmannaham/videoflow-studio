@@ -6,8 +6,8 @@ import {
   googleAuthUrl,
   googleConfig,
   googleRedirectUri,
-  requestIsSecure,
 } from "@/lib/auth/google";
+import { requestIsSecure } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -1,5 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+
+/** Origine publique de la requête (derrière le proxy de prévisualisation). */
+export function requestOrigin(request: NextRequest) {
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const proto =
+    request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol.replace(":", "");
+  return host ? `${proto}://${host}` : request.nextUrl.origin;
+}
+
+export function requestIsSecure(request: NextRequest) {
+  return requestOrigin(request).startsWith("https://");
+}
 
 export const SESSION_COOKIE = "vf_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
